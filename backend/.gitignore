@@ -1,0 +1,7 @@
+venv/
+cameras.json
+data/
+__pycache__/
+*.pt
+
+.env
