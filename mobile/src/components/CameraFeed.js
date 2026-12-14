@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { WebView } from 'react-native-webview';
+import { Platform, StyleSheet, Text, View } from 'react-native';
+// react-native-webview has no web support, so it is only loaded on Android / iOS.
+const WebView = Platform.OS === 'web' ? null : require('react-native-webview').WebView;
 import Svg, { Polygon, Rect } from 'react-native-svg';
 import { streamUrl } from '../api';
 import { theme } from '../config';
@@ -23,7 +24,6 @@ export default function CameraFeed({ camera, width, zone, frameWidth = 480, fps 
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}img{width:100%;height:100%;object-fit:fill;display:block}</style>
 </head><body><img src="${url}"></body></html>`;
   }, [camera.id, camera.online, frameWidth, fps]);
-  const source = useMemo(() => (html ? { html } : null), [html]);
 
   const points = zone || camera.zone || [];
   const alarm = camera.person_in_zone;
@@ -32,12 +32,19 @@ export default function CameraFeed({ camera, width, zone, frameWidth = 480, fps 
 
   return (
     <View style={{ width, height, backgroundColor: '#000' }}>
-      {html ? (
+      {html && Platform.OS === 'web' ? (
+        <View style={{ width, height }} pointerEvents="none">
+          {React.createElement('img', {
+            src: streamUrl(camera.id, { width: frameWidth, fps }),
+            style: { width, height, objectFit: 'fill', display: 'block' },
+          })}
+        </View>
+      ) : html ? (
         <View style={{ width, height }} pointerEvents="none">
           <WebView
             key={`${camera.id}-${frameWidth}-${fps}`}
             originWhitelist={['*']}
-            source={source}
+            source={{ html }}
             style={{ width, height, backgroundColor: '#000' }}
             scrollEnabled={false}
             bounces={false}
